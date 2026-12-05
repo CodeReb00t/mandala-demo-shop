@@ -1,0 +1,12 @@
+*.exe
+*.test
+*.out
+bin/
+coverage.*
+.env
+.env.*
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json

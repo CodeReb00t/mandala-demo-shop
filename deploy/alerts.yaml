@@ -1,0 +1,40 @@
+groups:
+  - name: shop
+    rules:
+      - alert: OrdersHighErrorRate
+        expr: |
+          sum(rate(http_server_request_duration_seconds_count{job="orders", http_response_status_code=~"5.."}[1m]))
+            /
+          sum(rate(http_server_request_duration_seconds_count{job="orders"}[1m]))
+            > 0.05
+        for: 1m
+        labels:
+          severity: critical
+          service: orders
+        annotations:
+          summary: More than 5% of order requests are failing with 5xx errors
+          description: '{{ $value | humanizePercentage }} of requests to orders returned 5xx over the last minute.'
+
+      - alert: PaymentsHighFailureRate
+        expr: |
+          sum(rate(charges_total{job="payments", result!="captured"}[2m]))
+            /
+          sum(rate(charges_total{job="payments"}[2m]))
+            > 0.05
+        for: 1m
+        labels:
+          severity: critical
+          service: payments
+        annotations:
+          summary: More than 5% of charges are not being captured
+          description: '{{ $value | humanizePercentage }} of charge attempts were declined or rejected over the last 2 minutes.'
+
+      - alert: InventoryNegativeStock
+        expr: min by (sku) (inventory_stock{job="inventory"}) < 0
+        for: 30s
+        labels:
+          severity: critical
+          service: inventory
+        annotations:
+          summary: 'Stock for {{ $labels.sku }} is negative'
+          description: 'inventory reports {{ $value }} units of {{ $labels.sku }}: more units were sold than existed.'

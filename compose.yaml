@@ -1,0 +1,99 @@
+# The whole demo: three shop services, a load generator, and the observability stack.
+# All ports bind to 127.0.0.1 so nothing is exposed outside this machine.
+name: sutra-demo-shop
+
+x-shop-env: &shop-env
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+
+services:
+  # ---------- shop ----------
+  orders:
+    build: { context: ., args: { SERVICE: orders } }
+    environment:
+      <<: *shop-env
+      INVENTORY_URL: http://inventory:8083
+      PAYMENTS_URL: http://payments:8082
+    ports: ["127.0.0.1:8081:8081"]
+    depends_on: [inventory, payments, otel-collector]
+
+  payments:
+    build: { context: ., args: { SERVICE: payments } }
+    environment: *shop-env
+    ports: ["127.0.0.1:8082:8082"]
+    depends_on: [otel-collector]
+
+  inventory:
+    build: { context: ., args: { SERVICE: inventory } }
+    environment: *shop-env
+    ports: ["127.0.0.1:8083:8083"]
+    depends_on: [otel-collector]
+
+  loadgen:
+    build: { context: ., args: { SERVICE: loadgen } }
+    command: ["-scenario", "normal", "-rps", "5"]
+    environment:
+      ORDERS_URL: http://orders:8081
+    depends_on: [orders]
+    restart: unless-stopped
+
+  # ---------- observability ----------
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./deploy/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    depends_on: [tempo, loki, prometheus]
+
+  tempo:
+    image: grafana/tempo:3.1.1
+    command: ["-target=all", "-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./deploy/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    ports: ["127.0.0.1:3200:3200"]
+
+  loki:
+    image: grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    ports: ["127.0.0.1:3100:3100"]
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yaml
+      - --web.enable-otlp-receiver
+      - --web.enable-remote-write-receiver
+      - --enable-feature=exemplar-storage
+    volumes:
+      - ./deploy/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
+      - ./deploy/alerts.yaml:/etc/prometheus/alerts.yaml:ro
+    ports: ["127.0.0.1:9090:9090"]
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    # Alertmanager can't read env vars in its config, so write the webhook URL to a file it reads.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - printf '%s' "$$HEALER_WEBHOOK_URL" > /tmp/healer_webhook_url &&
+        exec /bin/alertmanager --config.file=/etc/alertmanager/alertmanager.yaml --storage.path=/alertmanager
+    environment:
+      HEALER_WEBHOOK_URL: ${HEALER_WEBHOOK_URL:-http://host.docker.internal:8090/alerts}
+    volumes:
+      - ./deploy/alertmanager.yaml:/etc/alertmanager/alertmanager.yaml:ro
+    ports: ["127.0.0.1:9093:9093"]
+
+  grafana:
+    image: grafana/grafana:13.2.7
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Editor
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus, tempo, loki]
+
+volumes:
+  tempo-data:

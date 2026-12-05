@@ -1,0 +1,19 @@
+# Metrics arrive by push (OTLP from the collector, remote write from Tempo), so there
+# are no scrape targets.
+global:
+  evaluation_interval: 15s
+
+otlp:
+  promote_resource_attributes: [service.version, deployment.environment.name]
+
+storage:
+  tsdb:
+    out_of_order_time_window: 10m
+
+rule_files:
+  - /etc/prometheus/alerts.yaml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: [alertmanager:9093]

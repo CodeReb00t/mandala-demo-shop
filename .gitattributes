@@ -1,0 +1,6 @@
+# Keep LF line endings in the repo so files work in Linux containers.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
