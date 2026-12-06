@@ -42,7 +42,9 @@ services:
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes:
       - ./deploy/otel-collector.yaml:/etc/otelcol/config.yaml:ro
-    depends_on: [tempo, loki, prometheus]
+    environment:
+      HYPERDX_INGESTION_KEY: ${HYPERDX_INGESTION_KEY:-local-demo-key}
+    depends_on: [tempo, loki, prometheus, hyperdx]
 
   tempo:
     image: grafana/tempo:3.1.1
@@ -95,5 +97,21 @@ services:
     ports: ["127.0.0.1:3000:3000"]
     depends_on: [prometheus, tempo, loki]
 
+  # HyperDX (ClickStack all-in-one): its own OTel collector, ClickHouse and MongoDB, plus the UI.
+  # It receives a copy of every trace, log and metric from our collector. Only the UI is published;
+  # its OTLP ports stay on the internal Docker network, so the ingestion key is local-only.
+  hyperdx:
+    image: clickhouse/clickstack-all-in-one:2.47.0
+    environment:
+      INGESTION_API_KEY: ${HYPERDX_INGESTION_KEY:-local-demo-key}
+    volumes:
+      - hyperdx-db:/data/db
+      - hyperdx-ch-data:/var/lib/clickhouse
+      - hyperdx-ch-logs:/var/log/clickhouse-server
+    ports: ["127.0.0.1:8080:8080"]
+
 volumes:
   tempo-data:
+  hyperdx-db:
+  hyperdx-ch-data:
+  hyperdx-ch-logs:

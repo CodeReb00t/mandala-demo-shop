@@ -1,4 +1,5 @@
 # Receives OTLP from the shop services and fans each signal out to its backend.
+# Every signal also goes to HyperDX, so both UIs show the same data.
 receivers:
   otlp:
     protocols:
@@ -19,18 +20,23 @@ exporters:
     endpoint: http://loki:3100/otlp
   otlp_http/prometheus:
     endpoint: http://prometheus:9090/api/v1/otlp
+  otlp_http/hyperdx:
+    endpoint: http://hyperdx:4318
+    headers:
+      authorization: ${env:HYPERDX_INGESTION_KEY}
+    compression: gzip
 
 service:
   pipelines:
     traces:
       receivers: [otlp]
       processors: [batch]
-      exporters: [otlp_grpc/tempo]
+      exporters: [otlp_grpc/tempo, otlp_http/hyperdx]
     logs:
       receivers: [otlp]
       processors: [batch]
-      exporters: [otlp_http/loki]
+      exporters: [otlp_http/loki, otlp_http/hyperdx]
     metrics:
       receivers: [otlp]
       processors: [batch]
-      exporters: [otlp_http/prometheus]
+      exporters: [otlp_http/prometheus, otlp_http/hyperdx]

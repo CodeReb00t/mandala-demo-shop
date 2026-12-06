@@ -11,6 +11,7 @@ flowchart LR
     O --> P[payments :8082]
     O & I & P -->|OTLP| C[OTel Collector]
     C --> T[Tempo] & L[Loki] & PR[Prometheus]
+    C --> H[HyperDX :8080]
     PR --> AM[Alertmanager]
     G[Grafana :3000] --> T & L & PR
 ```
@@ -30,13 +31,18 @@ Requirements: Docker with Compose v2.
 docker compose up -d --build
 ```
 
-Then open:
+Then open (ports bind to IPv4 loopback, so use `127.0.0.1` if `localhost` doesn't load):
 
 | What | URL |
 |---|---|
-| Grafana: dashboard "Shop overview", plus Explore for traces and logs | http://localhost:3000 |
-| Prometheus: metrics and alert rules | http://localhost:9090 |
-| Alertmanager | http://localhost:9093 |
+| HyperDX: search logs, traces and metrics in one place | http://127.0.0.1:8080 |
+| Grafana: dashboard "Shop overview", plus Explore for traces and logs | http://127.0.0.1:3000 |
+| Prometheus: metrics and alert rules | http://127.0.0.1:9090 |
+| Alertmanager | http://127.0.0.1:9093 |
+
+HyperDX asks you to create a local account on the first visit. The collector sends HyperDX every
+signal with the ingestion key `HYPERDX_INGESTION_KEY` (default `local-demo-key`; HyperDX's OTLP
+port is not published outside Docker). Set your own in a `.env` file if you like.
 
 `loadgen` starts sending normal traffic straight away. Place an order yourself:
 
@@ -49,7 +55,8 @@ curl -s localhost:8081/orders -H 'Content-Type: application/json' -d '{
 }'
 ```
 
-Stop everything with `docker compose down` (add `-v` to delete stored traces).
+Stop everything with `docker compose down` (add `-v` to delete stored traces and the HyperDX data,
+including your HyperDX account).
 
 ## Traffic scenarios
 
@@ -75,7 +82,7 @@ HEALER_WEBHOOK_URL=http://host.docker.internal:9999/hook docker compose up -d
 
 - **Traces:** one order is one trace across all three services (W3C trace context over HTTP).
 - **Logs:** `log/slog` through the OpenTelemetry bridge. Every log line carries `trace_id` and
-  `span_id`, so Grafana links logs to traces in both directions.
+  `span_id`, so Grafana and HyperDX link logs to traces in both directions.
 - **Metrics:** HTTP server/client metrics, plus `orders_total{status}`, `charges_total{result,reason}`
   and `inventory_stock{sku}`.
 - **Version:** each service reports `service.version` = the git commit it was built from.
