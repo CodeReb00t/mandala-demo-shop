@@ -1,13 +1,13 @@
 route:
-  receiver: healer
+  receiver: vaidya
   group_by: [alertname, service]
   group_wait: 10s
   group_interval: 1m
   repeat_interval: 1h
 
 receivers:
-  - name: healer
+  - name: vaidya
     webhook_configs:
-      # Written at startup from the HEALER_WEBHOOK_URL environment variable.
-      - url_file: /tmp/healer_webhook_url
+      # Written at startup from the VAIDYA_WEBHOOK_URL environment variable.
+      - url_file: /tmp/vaidya_webhook_url
         send_resolved: true

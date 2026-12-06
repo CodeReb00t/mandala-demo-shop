@@ -1,6 +1,6 @@
 # The whole demo: three shop services, a load generator, and the observability stack.
 # All ports bind to 127.0.0.1 so nothing is exposed outside this machine.
-name: porism-demo-shop
+name: mandala-demo-shop
 
 x-shop-env: &shop-env
   OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
@@ -76,10 +76,10 @@ services:
     # Alertmanager can't read env vars in its config, so write the webhook URL to a file it reads.
     entrypoint: ["/bin/sh", "-c"]
     command:
-      - printf '%s' "$$HEALER_WEBHOOK_URL" > /tmp/healer_webhook_url &&
+      - printf '%s' "$$VAIDYA_WEBHOOK_URL" > /tmp/vaidya_webhook_url &&
         exec /bin/alertmanager --config.file=/etc/alertmanager/alertmanager.yaml --storage.path=/alertmanager
     environment:
-      HEALER_WEBHOOK_URL: ${HEALER_WEBHOOK_URL:-http://host.docker.internal:8090/alerts}
+      VAIDYA_WEBHOOK_URL: ${VAIDYA_WEBHOOK_URL:-http://host.docker.internal:8090/alerts}
     volumes:
       - ./deploy/alertmanager.yaml:/etc/alertmanager/alertmanager.yaml:ro
     ports: ["127.0.0.1:9093:9093"]

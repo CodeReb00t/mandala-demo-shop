@@ -6,7 +6,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 # The .git folder is copied too, so Go embeds the commit SHA (vcs.revision) in the binary.
-# The service reports it as service.version, which tells healer exactly which code is deployed.
+# The service reports it as service.version, which tells vaidya exactly which code is deployed.
 RUN git config --global --add safe.directory /src
 ARG SERVICE
 RUN test -n "$SERVICE" && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/app ./${SERVICE}

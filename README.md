@@ -1,12 +1,12 @@
-# Porism Demo Shop
+# Mandala Demo Shop
 
 A small online shop made of three Go microservices, fully instrumented with OpenTelemetry and
 shipped with a complete local observability stack. One command starts everything.
 
-**How it relates to Porism:** [Porism](https://github.com/CodeReb00t/porism) is open-source
-infrastructure for AI agents. One of its planned services, **healer**, will receive an alert,
+**How it relates to Mandala:** [Mandala](https://github.com/CodeReb00t/mandala) is open-source
+infrastructure for AI agents. One of its planned services, **vaidya**, will receive an alert,
 investigate the logs and traces, and open a pull request with a fix. This shop is the production
-system healer will look after. The two repositories share no code, and you don't need Porism to run
+system vaidya will look after. The two repositories share no code, and you don't need Mandala to run
 the shop: it also works as a standalone OpenTelemetry example in Go.
 
 ```mermaid
@@ -19,7 +19,7 @@ flowchart LR
     C --> H[HyperDX :8080]
     PR --> AM[Alertmanager]
     G[Grafana :3000] --> T & L & PR
-    AM -.->|webhook| HE["Porism healer (planned)"]
+    AM -.->|webhook| HE["Mandala vaidya (planned)"]
 ```
 
 | Service | Does |
@@ -34,8 +34,8 @@ flowchart LR
 Requirements: Docker with Compose v2.
 
 ```sh
-git clone https://github.com/CodeReb00t/porism-demo-shop.git
-cd porism-demo-shop
+git clone https://github.com/CodeReb00t/mandala-demo-shop.git
+cd mandala-demo-shop
 docker compose up -d --build
 ```
 
@@ -95,10 +95,10 @@ Add `-duration 2m` to stop automatically.
 ## Alerts
 
 Prometheus alert rules live in [deploy/alerts.yaml](deploy/alerts.yaml). Alertmanager sends
-alerts as webhooks to `HEALER_WEBHOOK_URL` (default `http://host.docker.internal:8090/alerts`):
+alerts as webhooks to `VAIDYA_WEBHOOK_URL` (default `http://host.docker.internal:8090/alerts`):
 
 ```sh
-HEALER_WEBHOOK_URL=http://host.docker.internal:9999/hook docker compose up -d
+VAIDYA_WEBHOOK_URL=http://host.docker.internal:9999/hook docker compose up -d
 ```
 
 ## Telemetry
@@ -120,8 +120,8 @@ go run ./inventory & go run ./payments & go run ./orders   # without Docker; tel
 
 ## Contributing
 
-Please open an issue before a pull request. Porism's
-[contributing guide](https://github.com/CodeReb00t/porism/blob/main/CONTRIBUTING.md) applies here too,
+Please open an issue before a pull request. Mandala's
+[contributing guide](https://github.com/CodeReb00t/mandala/blob/main/CONTRIBUTING.md) applies here too,
 including signing off commits with `git commit -s`.
 
 ## License
