@@ -37,7 +37,9 @@ type Mux struct {
 // NewMux returns a Mux with /healthz and /readyz already registered.
 func NewMux(log *slog.Logger) *Mux {
 	m := &Mux{ServeMux: http.NewServeMux(), log: log}
-	ok := func(w http.ResponseWriter, _ *http.Request) { JSON(w, http.StatusOK, map[string]string{"status": "ok"}) }
+	ok := func(w http.ResponseWriter, _ *http.Request) {
+		JSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	}
 	m.ServeMux.HandleFunc("GET /healthz", ok)
 	m.ServeMux.HandleFunc("GET /readyz", ok)
 	return m
@@ -126,7 +128,7 @@ func NewClient() *http.Client {
 			otelhttp.WithSpanNameFormatter(func(_ string, r *http.Request) string {
 				return r.Method + " " + r.URL.Host + r.URL.Path
 			})),
-		Timeout:   5 * time.Second,
+		Timeout: 5 * time.Second,
 	}
 }
 
