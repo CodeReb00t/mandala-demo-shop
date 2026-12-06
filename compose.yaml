@@ -1,6 +1,6 @@
 # The whole demo: three shop services, a load generator, and the observability stack.
 # All ports bind to 127.0.0.1 so nothing is exposed outside this machine.
-name: sutra-demo-shop
+name: porism-demo-shop
 
 x-shop-env: &shop-env
   OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318

@@ -1,8 +1,13 @@
-# sutra-demo-shop
+# Porism Demo Shop
 
 A small online shop made of three Go microservices, fully instrumented with OpenTelemetry and
-shipped with a complete local observability stack. It's the demo production system for
-Sutra's healer service.
+shipped with a complete local observability stack. One command starts everything.
+
+**How it relates to Porism:** [Porism](https://github.com/CodeReb00t/porism) is open-source
+infrastructure for AI agents. One of its planned services, **healer**, will receive an alert,
+investigate the logs and traces, and open a pull request with a fix. This shop is the production
+system healer will look after. The two repositories share no code, and you don't need Porism to run
+the shop: it also works as a standalone OpenTelemetry example in Go.
 
 ```mermaid
 flowchart LR
@@ -14,6 +19,7 @@ flowchart LR
     C --> H[HyperDX :8080]
     PR --> AM[Alertmanager]
     G[Grafana :3000] --> T & L & PR
+    AM -.->|webhook| HE["Porism healer (planned)"]
 ```
 
 | Service | Does |
@@ -28,6 +34,8 @@ flowchart LR
 Requirements: Docker with Compose v2.
 
 ```sh
+git clone https://github.com/CodeReb00t/porism-demo-shop.git
+cd porism-demo-shop
 docker compose up -d --build
 ```
 
@@ -58,7 +66,22 @@ curl -s localhost:8081/orders -H 'Content-Type: application/json' -d '{
 Stop everything with `docker compose down` (add `-v` to delete stored traces and the HyperDX data,
 including your HyperDX account).
 
+## API
+
+| Service | Endpoint | Does |
+|---|---|---|
+| orders | `POST /orders` | Place an order |
+| orders | `GET /orders/{id}` | Look up an order |
+| inventory | `GET /stock/{sku}` | Price and current stock |
+| inventory | `POST /reserve`, `POST /release` | Take stock for an order, or give it back |
+| payments | `POST /charge` | Charge a card for an order |
+
+Every service also has `GET /healthz` and `GET /readyz`. Prices are in paise (1 rupee = 100 paise),
+and all products, customers and cards are fake. Data is in memory and resets on restart.
+
 ## Traffic scenarios
+
+These run on your machine and need Go 1.27 or newer:
 
 ```sh
 go run ./loadgen -scenario normal  -rps 5      # everyday shoppers (what compose runs)
@@ -94,6 +117,12 @@ go test ./...
 go vet ./...
 go run ./inventory & go run ./payments & go run ./orders   # without Docker; telemetry export fails quietly
 ```
+
+## Contributing
+
+Please open an issue before a pull request. Porism's
+[contributing guide](https://github.com/CodeReb00t/porism/blob/main/CONTRIBUTING.md) applies here too,
+including signing off commits with `git commit -s`.
 
 ## License
 
